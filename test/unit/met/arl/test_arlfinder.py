@@ -727,6 +727,22 @@ class TestARLFinderWindowDetermination(object):
         assert expected == actual
 
 
+    def test_fewer_files_prefers_newer_hours_only_when_both_files_needed(self):
+        self.arl_finder._fewer_arl_files = True
+        start = datetime.datetime(2020, 11, 16, 1)
+        hour = datetime.timedelta(hours=1)
+        files = [
+            {'file': 'old', 'first_hour': start, 'last_hour': start + 35 * hour},
+            {'file': 'new', 'first_hour': start + 24 * hour, 'last_hour': start + 59 * hour}
+        ]
+        assign = self.arl_finder._determine_files_per_hour
+        assert assign(files, start, start + 35 * hour) == {
+            start + i * hour: 'old' for i in range(36)
+        }
+        assert assign(files, start, start + 46 * hour) == {
+            start + i * hour: 'old' if i < 24 else 'new' for i in range(47)
+        }
+
     def test_overlapping_larger_time_window_fewer_files(self):
         self.arl_finder._fewer_arl_files = True
 
@@ -746,11 +762,11 @@ class TestARLFinderWindowDetermination(object):
             {
                 'file': '2015010200/b',
                 'first_hour': datetime.datetime(2015,1,3,0,0,0),
-                'last_hour': datetime.datetime(2015,1,3,23,0,0)
+                'last_hour': datetime.datetime(2015,1,3,11,0,0)
             },
             {
                 'file': '2015010212/b',
-                'first_hour': datetime.datetime(2015,1,4,0,0,0),
+                'first_hour': datetime.datetime(2015,1,3,12,0,0),
                 'last_hour': datetime.datetime(2015,1,4,11,0,0)
             }
         ]

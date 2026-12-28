@@ -479,7 +479,8 @@ class ArlFinder(object):
         If self._fewer_arl_files isn't specified, this method picks the most
         recent data for each hour.  If self._fewer_arl_files is True, on the
         other hand, the goal is to use as few arl files as possible, in which
-        case this method uses each arl file for as long as it can.
+        case this method prefers the most recent data among the files needed
+        to cover the time window.
 
         File recency is determined by looking at the first hours and file
         pathnames - more recent files (i.e. more up to date meteorology) will
@@ -516,9 +517,12 @@ class ArlFinder(object):
                         continue
 
             end_dt = min(f_dict['last_hour'], end) if end else f_dict['last_hour']
+            # Skip a forecast that adds no coverage. When we need it anyway,
+            # use its newer data for all overlapping hours as well.
+            if self._fewer_arl_files and end_dt in files_per_hour:
+                continue
             while dt <= end_dt:
-                if not files_per_hour.get(dt) or not self._fewer_arl_files:
-                    files_per_hour[dt] = f_dict
+                files_per_hour[dt] = f_dict
                 dt += ONE_HOUR
         return {dt: f['file'] for dt, f in files_per_hour.items()}
 
